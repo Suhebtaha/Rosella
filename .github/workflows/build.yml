@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 40
     permissions:
       contents: write
@@ -52,6 +52,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.50.4'
           channel: stable
           cache: true
 
@@ -95,9 +96,22 @@ jobs:
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
           # the app shows these notes in its update sheet ("What changed")
           if [ -f RELEASE_NOTES.md ]; then
+            # the GitHub page shows English only; the other languages travel as a small
+            # asset (release-notes.txt) that only the app reads
+            {
+              echo "## What's new"
+              echo
+              awk '/^@en[[:space:]]*$/{f=1;next} /^@[a-z]+[[:space:]]*$/{f=0} f' RELEASE_NOTES.md
+              # the other languages sit in a hidden HTML comment: GitHub shows English only,
+              # the app reads the comment
+              echo
+              echo "<!--ROSELLA-NOTES"
+              sed 's/--/-/g' RELEASE_NOTES.md
+              echo "-->"
+            } > release_body.md
             gh release create "$TAG" "Rosella-$VER.apk" \
               --title "Rosella $VER" \
-              --notes-file RELEASE_NOTES.md
+              --notes-file release_body.md
           else
             gh release create "$TAG" "Rosella-$VER.apk" \
               --title "Rosella $VER" \
